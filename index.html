@@ -85,6 +85,8 @@ canvas:not(#map){position:fixed;left:0;top:0;width:100vw!important;height:100%!i
 #info{font-size:12px}#map{top:96px;width:104px;height:104px}
 #tools button{height:44px;min-width:50px}
 }
+#msg{color:#ffd45c;font-weight:700;max-width:300px;min-height:1.2em}
+#start #msg{grid-area:7/1/8/3}
 </style>
 <div id="info">Lade …</div>
 <div id="cross">+</div>
@@ -106,6 +108,7 @@ canvas:not(#map){position:fixed;left:0;top:0;width:100vw!important;height:100%!i
   <div>oder bei jemandem mitspielen:</div>
   <input id="code" maxlength="6" placeholder="Raumcode" autocapitalize="characters" autocomplete="off">
   <button id="join">Beitreten</button>
+  <div id="msg"></div>
   <button id="reset">Neue Welt</button>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -1003,12 +1006,23 @@ document.getElementById('reset').onclick=e=>{
   if(e.target.dataset.sure){try{localStorage.removeItem('klotz-welt4');localStorage.removeItem('klotz-pos4')}catch(x){}e.target.textContent='Welt ist zurückgesetzt';}
   else{e.target.dataset.sure=1;e.target.textContent='Wirklich alle Bauten löschen? Nochmal tippen'}
 };
-document.getElementById('join').onclick=()=>{
-  const c=codeInput.value.toUpperCase().replace(/[^A-Z2-9]/g,'');
-  if(c.length!==6){codeInput.value='';codeInput.placeholder='6 Zeichen!';return}
-  if(!window.Peer){alert('Verbindungsbibliothek nicht geladen. Internet prüfen und neu laden.');return}
+const msg=document.getElementById('msg'),joinBtn=document.getElementById('join');
+addEventListener('error',e=>msg.textContent='Fehler: '+e.message);
+function tryJoin(){
+  if(playing)return;
+  const c=codeInput.value.toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(c.length!==6){msg.textContent='Der Raumcode hat 6 Zeichen, eingegeben: '+c.length+'. Er steht beim Gastgeber oben links.';return}
+  if(!window.Peer){msg.textContent='Verbindung nicht geladen. Internet prüfen und Seite neu laden.';return}
+  msg.textContent='Verbinde …';
   begin();join(c);
-};
+}
+// Fokus im Feld halten, sonst verschiebt die schließende Tastatur den Knopf unter dem Finger weg
+joinBtn.onpointerdown=e=>e.preventDefault();
+joinBtn.onclick=tryJoin;
+joinBtn.ontouchend=e=>{e.preventDefault();tryJoin()};
+codeInput.onkeydown=e=>{if(e.key==='Enter')tryJoin()};
+codeInput.enterKeyHint='go';
+
 
 let last=performance.now();
 let sizeKey='';
